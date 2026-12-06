@@ -1,0 +1,57 @@
+name: Build & Release Saree Captain App
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build_android:
+    name: Analyze, Test & Build Captain APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Install Flutter packages
+        run: flutter pub get
+
+      - name: Analyze Dart code
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run Flutter widget/unit tests
+        run: flutter test
+
+      - name: Build Production Release APK
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          flutter build apk --release \
+            --dart-define=SERVER_ORIGIN=${{ secrets.PRODUCTION_SERVER_ORIGIN }} \
+            --dart-define=REVERB_WS_URL=${{ secrets.PRODUCTION_REVERB_WS }}
+          cp build/app/outputs/flutter-apk/app-release.apk Saree-Captain-v1.0.${{ github.run_number }}.apk
+
+      - name: Publish APK to GitHub Releases
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: captain-v1.0.${{ github.run_number }}
+          name: Saree Captain App v1.0.${{ github.run_number }}
+          body: |
+            إصدار جديد جاهز للتثبيت من تطبيق كباتن **سريع (سريع ما بضيع)**.
+            تطوير شركة **LEOCORE** (@leocore.tech).
+          files: Saree-Captain-v1.0.${{ github.run_number }}.apk
