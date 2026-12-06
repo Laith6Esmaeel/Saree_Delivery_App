@@ -46,7 +46,7 @@ dependencies:
   web_socket_channel: ^3.0.1
   url_launcher: ^6.3.1
   google_fonts: ^6.2.1
-  intl: ^0.19.0
+  intl: any
   geolocator_android: 4.6.1
 
 dev_dependencies:
